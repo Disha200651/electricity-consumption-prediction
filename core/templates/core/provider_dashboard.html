@@ -1,0 +1,126 @@
+{% extends "core/base.html" %}
+
+{% block dashboard_mode %}provider{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Grid Operations Command Center</h1>
+    <p class="page-subtitle">Real-time fleet telemetry, XGBoost load forecasting &amp; hybrid anomaly triage</p>
+  </div>
+  <div style="display:flex;align-items:center;gap:0.75rem;font-size:0.85rem;font-weight:600;color:#475569;flex-wrap:wrap;">
+    <span id="simClockBadge" class="badge badge-acknowledged" style="text-transform:none;">
+      Simulated Stream Clock: <span id="simLatestTs">--</span>
+    </span>
+    <span style="display:inline-flex;align-items:center;">
+      <span id="liveStatusDot" class="live-dot"></span>
+      <span id="liveStatusText">Live Polling (2.5s)</span>
+    </span>
+  </div>
+</div>
+
+<!-- KPI Cards -->
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label">Total Live Grid Load</div>
+    <div class="kpi-value" id="kpiTotalLoad">-- kWh</div>
+    <div class="kpi-meta">Latest fleet / meter 1h interval</div>
+  </div>
+  <div class="kpi-card accent">
+    <div class="kpi-label">Predicted Load (XGBoost)</div>
+    <div class="kpi-value" id="kpiPredictedLoad">-- kWh</div>
+    <div class="kpi-meta">Zero-leakage lag + weather forecast</div>
+  </div>
+  <div class="kpi-card success">
+    <div class="kpi-label">Fleet Forecast Accuracy (MAPE)</div>
+    <div class="kpi-value" id="kpiFleetMape">--%</div>
+    <div class="kpi-meta">Lower is better (48h window)</div>
+  </div>
+  <div class="kpi-card danger">
+    <div class="kpi-label">Active Open Anomalies</div>
+    <div class="kpi-value" id="kpiOpenAnomalies">--</div>
+    <div class="kpi-meta">IsolationForest + Autoencoder</div>
+  </div>
+</div>
+
+<!-- Live Control Bar -->
+<div class="control-bar">
+  <div class="control-group">
+    <select id="meterFilterSelect" class="select-input">
+      <option value="ALL">All Fleet Meters (Aggregated)</option>
+      {% for m in meters %}
+      <option value="{{ m.meter_code }}">{{ m.meter_code }} &mdash; {{ m.zone }}</option>
+      {% endfor %}
+    </select>
+    <button type="button" id="toggleAutoStreamBtn" class="btn btn-primary">Auto-Stream: ON</button>
+    <button type="button" class="btn btn-outline" onclick="window.triggerSimulateStep('none')">Step +1h</button>
+  </div>
+
+  <div class="control-group">
+    <span style="font-size:0.8rem;font-weight:700;color:#64748b;text-transform:uppercase;">Inject Fault:</span>
+    <button type="button" class="btn btn-danger btn-sm" onclick="window.triggerSimulateStep('spike')">Meter Spike</button>
+    <button type="button" class="btn btn-warning btn-sm" onclick="window.triggerSimulateStep('drop')">Sensor Drop</button>
+    <button type="button" class="btn btn-warning btn-sm" onclick="window.triggerSimulateStep('heatwave')">Heatwave Load</button>
+  </div>
+</div>
+
+<!-- Charts Row -->
+<div class="grid-2">
+  <div class="card col-8">
+    <div class="card-header">
+      <h2 class="card-title">Live Actual vs. Predicted Consumption (48h)</h2>
+      <span style="font-size:0.78rem;color:#64748b;">Red points = flagged anomaly</span>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="providerLoadChart"></canvas>
+    </div>
+  </div>
+
+  <div class="card col-4">
+    <div class="card-header">
+      <h2 class="card-title">Zone Load Distribution</h2>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="providerZoneChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card col-12">
+    <div class="card-header">
+      <h2 class="card-title">PyTorch Autoencoder Reconstruction Error vs. 99.0% Threshold</h2>
+      <span style="font-size:0.78rem;color:#64748b;">Auto-scaled Y-axis with 15% headroom</span>
+    </div>
+    <div class="chart-wrap-sm">
+      <canvas id="providerAeChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- Anomaly Triage Table -->
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Live Anomaly Triage Queue</h2>
+    <a class="btn btn-outline btn-sm" href="{% url 'export_telemetry_csv' %}">Download CSV</a>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Meter / Zone</th>
+          <th>Timestamp</th>
+          <th>Actual / Predicted</th>
+          <th>Severity</th>
+          <th>Status</th>
+          <th>Plain-English Explanation</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="providerAlertsBody">
+        <tr><td colspan="7" style="text-align:center;color:#64748b;">Loading live alerts...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

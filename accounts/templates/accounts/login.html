@@ -1,0 +1,103 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In | VoltGuard AI</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+  <div class="auth-split">
+    <div class="auth-hero">
+      <div>
+        <div style="display:flex;align-items:center;gap:0.7rem;margin-bottom:2.2rem;">
+          <span class="brand-icon">&#9889;</span>
+          <span style="font-size:1.35rem;font-weight:800;">VoltGuard AI</span>
+        </div>
+        <h1>Intelligent Smart Grid Forecasting &amp; Anomaly Detection</h1>
+        <p>
+          Real-time electricity load forecasting powered by XGBoost and Random Forest,
+          paired with hybrid IsolationForest &amp; PyTorch Autoencoder fault detection.
+        </p>
+
+        <div class="auth-features">
+          <div class="auth-feature-item">
+            <strong>Leakage-Free Time-Series ML:</strong> Chronological splits with strictly shifted lags and cyclical encodings.
+          </div>
+          <div class="auth-feature-item">
+            <strong>Hybrid Anomaly Scoring:</strong> Simultaneous IsolationForest outlier &amp; Autoencoder reconstruction thresholds.
+          </div>
+          <div class="auth-feature-item">
+            <strong>Role-Based Visibility:</strong> Fleet-wide triage for Energy Providers and private meter insights for Consumers.
+          </div>
+        </div>
+      </div>
+      <div style="font-size:0.82rem;color:#94a3b8;">
+        VoltGuard AI &bull; Smart Grid Telemetry Platform (Asia/Kolkata)
+      </div>
+    </div>
+
+    <div class="auth-panel">
+      <div class="auth-card">
+        <h2 style="font-size:1.45rem;font-weight:800;margin-bottom:0.25rem;">Welcome back</h2>
+        <p style="color:#64748b;font-size:0.88rem;margin-bottom:1.35rem;">
+          Sign in to access your VoltGuard AI dashboard.
+        </p>
+
+        {% if error_message %}
+        <div class="alert-error">{{ error_message }}</div>
+        {% endif %}
+
+        <form method="post" action="{% url 'login' %}">
+          {% csrf_token %}
+          {% if next %}
+          <input type="hidden" name="next" value="{{ next }}">
+          {% endif %}
+
+          <div class="form-group">
+            <label class="form-label" for="id_username">Username</label>
+            <input class="form-control" type="text" id="id_username" name="username" required autofocus placeholder="Enter username">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="id_password">Password</label>
+            <input class="form-control" type="password" id="id_password" name="password" required placeholder="Enter password">
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:0.7rem;">
+            Sign In
+          </button>
+        </form>
+
+        <div class="demo-box">
+          <div style="font-weight:700;margin-bottom:0.25rem;">Demo Quick-Fill Credentials</div>
+          <div style="color:#64748b;">
+            Provider: <code>provider_admin</code> / <code>Provider@123</code><br>
+            Consumer: <code>consumer_a1</code> / <code>Consumer@123</code>
+          </div>
+          <div class="demo-btn-row">
+            <button type="button" class="btn btn-outline btn-sm" onclick="fillDemo('provider_admin', 'Provider@123')">
+              Fill Provider
+            </button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="fillDemo('consumer_a1', 'Consumer@123')">
+              Fill Consumer
+            </button>
+          </div>
+        </div>
+
+        <p style="text-align:center;margin-top:1.25rem;font-size:0.86rem;color:#64748b;">
+          Need a new account? <a href="{% url 'register' %}" style="color:#2563eb;font-weight:600;text-decoration:none;">Register here</a>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function fillDemo(user, pass) {
+      document.getElementById('id_username').value = user;
+      document.getElementById('id_password').value = pass;
+    }
+  </script>
+</body>
+</html>

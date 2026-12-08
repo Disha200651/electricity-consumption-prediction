@@ -1,0 +1,140 @@
+{% extends "core/base.html" %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Model &amp; Period Evaluation</h1>
+    <p class="page-subtitle">
+      Chronological test split comparison: Random Forest vs. XGBoost across time-of-day and day-type regimes
+    </p>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card col-6">
+    <div class="card-header">
+      <h2 class="card-title">MAE Comparison (kWh) &mdash; Lower is Better</h2>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="maeCompareChart"></canvas>
+    </div>
+  </div>
+
+  <div class="card col-6">
+    <div class="card-header">
+      <h2 class="card-title">Safe MAPE (%) Comparison &mdash; Lower is Better</h2>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="mapeCompareChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Persisted Benchmark Table (MySQL ModelEvaluationRun)</h2>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Period Slice</th>
+          <th>RF MAE</th>
+          <th>XGBoost MAE</th>
+          <th>RF RMSE</th>
+          <th>XGBoost RMSE</th>
+          <th>RF MAPE (%)</th>
+          <th>XGBoost MAPE (%)</th>
+          <th>Anomaly Rate (%)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in ordered_rows %}
+        <tr>
+          <td><strong>{{ row.period }}</strong></td>
+          <td>{{ row.rf.mae|default:"--" }}</td>
+          <td><strong>{{ row.xgb.mae|default:"--" }}</strong></td>
+          <td>{{ row.rf.rmse|default:"--" }}</td>
+          <td><strong>{{ row.xgb.rmse|default:"--" }}</strong></td>
+          <td>{{ row.rf.mape|default:"--" }}%</td>
+          <td><strong>{{ row.xgb.mape|default:"--" }}%</strong></td>
+          <td>{{ row.xgb.anomaly_rate_pct|default:"--" }}%</td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="8" style="text-align:center;color:#64748b;">
+            No evaluation runs recorded yet. Run <code>python manage.py train_energy_models</code>.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  (function () {
+    const payload = JSON.parse('{{ chart_payload_json|escapejs }}');
+    const maeCtx = document.getElementById('maeCompareChart');
+    const mapeCtx = document.getElementById('mapeCompareChart');
+
+    if (maeCtx && payload.labels.length) {
+      new Chart(maeCtx, {
+        type: 'bar',
+        data: {
+          labels: payload.labels,
+          datasets: [
+            {
+              label: 'Random Forest MAE',
+              data: payload.rf_mae,
+              backgroundColor: '#94a3b8',
+              borderRadius: 7,
+            },
+            {
+              label: 'XGBoost MAE',
+              data: payload.xgb_mae,
+              backgroundColor: '#2563eb',
+              borderRadius: 7,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: { y: { beginAtZero: true } },
+        },
+      });
+    }
+
+    if (mapeCtx && payload.labels.length) {
+      new Chart(mapeCtx, {
+        type: 'bar',
+        data: {
+          labels: payload.labels,
+          datasets: [
+            {
+              label: 'Random Forest MAPE (%)',
+              data: payload.rf_mape,
+              backgroundColor: '#f59e0b',
+              borderRadius: 7,
+            },
+            {
+              label: 'XGBoost MAPE (%)',
+              data: payload.xgb_mape,
+              backgroundColor: '#10b981',
+              borderRadius: 7,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: { y: { beginAtZero: true } },
+        },
+      });
+    }
+  })();
+</script>
+{% endblock %}

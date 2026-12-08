@@ -1,0 +1,87 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Account | VoltGuard AI</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+  <div class="auth-split">
+    <div class="auth-hero">
+      <div>
+        <div style="display:flex;align-items:center;gap:0.7rem;margin-bottom:2.2rem;">
+          <span class="brand-icon">&#9889;</span>
+          <span style="font-size:1.35rem;font-weight:800;">VoltGuard AI</span>
+        </div>
+        <h1>Join the Smart Grid Intelligence Platform</h1>
+        <p>
+          Create an Energy Provider account for fleet-wide grid telemetry &amp; anomaly triage,
+          or an Energy Consumer account to monitor your unit's load and monthly tariff projections.
+        </p>
+      </div>
+      <div style="font-size:0.82rem;color:#94a3b8;">
+        VoltGuard AI &bull; Real-Time Forecasting &amp; Anomaly Detection
+      </div>
+    </div>
+
+    <div class="auth-panel">
+      <div class="auth-card">
+        <h2 style="font-size:1.45rem;font-weight:800;margin-bottom:0.25rem;">Create account</h2>
+        <p style="color:#64748b;font-size:0.88rem;margin-bottom:1.25rem;">
+          Select your role to configure your VoltGuard workspace.
+        </p>
+
+        {% if error_message %}
+        <div class="alert-error">{{ error_message }}</div>
+        {% endif %}
+
+        <form method="post" action="{% url 'register' %}">
+          {% csrf_token %}
+          <div class="form-group">
+            <label class="form-label" for="id_username">Username</label>
+            <input class="form-control" type="text" id="id_username" name="username" value="{{ form_data.username }}" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="id_email">Email</label>
+            <input class="form-control" type="email" id="id_email" name="email" value="{{ form_data.email }}" placeholder="name@example.com">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="id_role">Account Role</label>
+            <select class="form-control" id="id_role" name="role">
+              <option value="consumer" {% if form_data.role == 'consumer' %}selected{% endif %}>Energy Consumer</option>
+              <option value="provider" {% if form_data.role == 'provider' %}selected{% endif %}>Energy Provider</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="id_org">Organization / Unit</label>
+            <input class="form-control" type="text" id="id_org" name="organization_or_unit" value="{{ form_data.organization_or_unit }}" placeholder="e.g., Block A - Labs">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="id_password">Password</label>
+            <input class="form-control" type="password" id="id_password" name="password" required minlength="6">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="id_confirm_password">Confirm Password</label>
+            <input class="form-control" type="password" id="id_confirm_password" name="confirm_password" required minlength="6">
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:0.7rem;">
+            Create Account
+          </button>
+        </form>
+
+        <p style="text-align:center;margin-top:1.15rem;font-size:0.86rem;color:#64748b;">
+          Already have an account? <a href="{% url 'login' %}" style="color:#2563eb;font-weight:600;text-decoration:none;">Sign in</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

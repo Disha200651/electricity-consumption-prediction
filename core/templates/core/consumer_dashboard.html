@@ -1,0 +1,104 @@
+{% extends "core/base.html" %}
+
+{% block dashboard_mode %}consumer{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">My Energy &amp; Anomaly Insights</h1>
+    <p class="page-subtitle">
+      Scoped to your assigned smart meter(s) &bull; {{ request.user.organization_or_unit|default:request.user.username }}
+    </p>
+  </div>
+  <div class="control-group">
+    <span id="simClockBadge" class="badge badge-acknowledged" style="text-transform:none;">
+      Simulated Stream Clock: <span id="simLatestTs">--</span>
+    </span>
+    {% if meters|length > 1 %}
+    <select id="meterFilterSelect" class="select-input">
+      {% for m in meters %}
+      <option value="{{ m.meter_code }}" {% if selected_meter and selected_meter.meter_code == m.meter_code %}selected{% endif %}>
+        {{ m.meter_code }} &mdash; {{ m.zone }}
+      </option>
+      {% endfor %}
+    </select>
+    {% elif meters|length == 1 %}
+    <span class="select-input" style="background:#f8fafc;cursor:default;">
+      {{ meters.0.meter_code }} &mdash; {{ meters.0.zone }}
+    </span>
+    <input type="hidden" id="meterFilterSelect" value="{{ meters.0.meter_code }}">
+    {% endif %}
+    <button type="button" id="toggleAutoStreamBtn" class="btn btn-primary">Auto-Stream: ON</button>
+  </div>
+</div>
+
+<div id="peakAdvisoryBanner" class="advisory-banner" style="display:none;">
+  <span>&#9888;&#65039; Peak-Hour Advisory (18:00&ndash;22:00 IST): Grid demand is elevated. Consider shifting heavy HVAC or EV loads to off-peak hours.</span>
+  <span class="badge badge-medium">Peak Window</span>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label">Live Meter Consumption</div>
+    <div class="kpi-value" id="kpiConsumerLive">-- kWh</div>
+    <div class="kpi-meta">Current 1h interval reading</div>
+  </div>
+  <div class="kpi-card accent">
+    <div class="kpi-label">Expected Baseline</div>
+    <div class="kpi-value" id="kpiConsumerExpected">-- kWh</div>
+    <div class="kpi-meta">XGBoost weather-adjusted forecast</div>
+  </div>
+  <div class="kpi-card success">
+    <div class="kpi-label">Est. Monthly Bill Projection</div>
+    <div class="kpi-value" id="kpiConsumerBill">&#8377;--</div>
+    <div class="kpi-meta">Based on 48h average &amp; meter tariff</div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card col-4">
+    <div class="card-header">
+      <h2 class="card-title">Live Consumption Gauge</h2>
+    </div>
+    <div class="chart-wrap-sm" style="height:210px;">
+      <canvas id="consumerGaugeChart"></canvas>
+    </div>
+    <div id="consumerGaugeText" style="text-align:center;font-weight:800;font-size:1.05rem;margin-top:0.4rem;">
+      -- / -- kWh (1h interval)
+    </div>
+  </div>
+
+  <div class="card col-8">
+    <div class="card-header">
+      <h2 class="card-title">Personal Actual vs. Predicted Usage (48h)</h2>
+      <span style="font-size:0.78rem;color:#64748b;">Red points = unusual spike/drop</span>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="consumerLoadChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Recent Anomaly Explanations</h2>
+    <a class="btn btn-outline btn-sm" href="{% url 'export_telemetry_csv' %}">Export My CSV</a>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>Observed vs. Expected</th>
+          <th>Severity</th>
+          <th>Status</th>
+          <th>Plain-English Explanation</th>
+        </tr>
+      </thead>
+      <tbody id="consumerAlertsBody">
+        <tr><td colspan="5" style="text-align:center;color:#64748b;">Loading your meter alerts...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

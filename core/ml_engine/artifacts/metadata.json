@@ -1,0 +1,32 @@
+{
+  "feature_columns": [
+    "hour",
+    "dayofweek",
+    "month",
+    "is_weekend",
+    "hour_sin",
+    "hour_cos",
+    "dow_sin",
+    "dow_cos",
+    "temp_c",
+    "humidity",
+    "temp_lag_1h",
+    "temp_roll_6h",
+    "lag_1h",
+    "lag_24h",
+    "lag_168h",
+    "roll_mean_24h",
+    "roll_std_24h"
+  ],
+  "anomaly_features": [
+    "actual_kwh",
+    "temp_c",
+    "humidity",
+    "roll_mean_24h",
+    "residual_kwh"
+  ],
+  "ae_threshold": 4.972491264343262,
+  "train_rows": 2796,
+  "val_rows": 600,
+  "test_rows": 600
+}
